@@ -2,7 +2,7 @@
 #define VERSION_H
 
 #define FW_NAME     "STM32 DEVICE MANAGER"
-#define FW_VERSION  "0.8.0"
+#define FW_VERSION  "1.0.0"
 
 /* Build variant: the Makefile's RTOS=1 build defines USE_RTOS. */
 #if defined(USE_RTOS) && (USE_RTOS != 0)

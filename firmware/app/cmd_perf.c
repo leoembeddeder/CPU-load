@@ -67,10 +67,42 @@ static cli_status_t perf_bench_cmd(int argc, char *argv[])
     return CLI_OK;
 }
 
+#if !defined(USE_RTOS) || (USE_RTOS == 0)
+/* 'task list' in the bare-metal build: there is no scheduler, only the jobs
+   the main loop calls one after the other. The FreeRTOS build registers the
+   real 'task list' in rtos/cmd_rtos.c. */
+static cli_status_t task_list_bare(int argc, char *argv[])
+{
+    (void)argc;
+    (void)argv;
+    perf_stats_t s;
+    perf_get(&s);
+
+    cli_puts("Bare-metal build: no RTOS tasks. The main loop calls these jobs in order:\r\n"
+             "  button     debounce B1, step the LED blink preset\r\n"
+             "  led        LED blink state machine\r\n"
+             "  sim        simulated sensor values [SIMULATED]\r\n"
+             "  monitor    health checks and alarm events\r\n"
+             "  console    read a line, run the command\r\n"
+             "  telemetry  periodic $TLM records\r\n"
+             "  lcd        TFT dashboard\r\n"
+             "Interrupts: SysTick, USART2, DMA1 stream 5/6, TIM6\r\n");
+    cli_printf("Main loop  %lu passes/s, longest busy pass %lu us\r\n",
+               (unsigned long)s.loop_rate, (unsigned long)s.loop_max_us);
+    cli_puts("Build with 'make RTOS=1' for the FreeRTOS version with real tasks.\r\n");
+    return CLI_OK;
+}
+#endif
+
 static const cli_cmd_t k_cmds[] = {
     { "perf status", "", "CPU load, loop and command timing, IRQ latency", 0U, 0U, perf_status },
     { "perf reset",  "", "clear performance statistics",                 0U, 0U, perf_reset_cmd },
     { "perf bench",  "", "benchmarks with flash ART cache on/off",        0U, 0U, perf_bench_cmd },
+    /* Names used in the project specification. */
+    { "system statistics", "", "same as 'perf status'",                   0U, 0U, perf_status },
+#if !defined(USE_RTOS) || (USE_RTOS == 0)
+    { "task list",   "", "main loop jobs (bare-metal build)",            0U, 0U, task_list_bare },
+#endif
 };
 
 void cmd_perf_register(void)

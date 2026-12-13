@@ -140,7 +140,7 @@ arrived with no checksum errors and no sequence gaps.
 
 ## 5. Command reference
 
-Output of `help` (firmware 0.7.0):
+Output of `help`, shortened (firmware 1.0.0):
 
 ```
 help [command]                 list commands, or the ones starting with [command]
@@ -170,7 +170,23 @@ perf status | reset | bench
 telemetry start [period_ms] | stop | once | status
 sim status
 sim inject <temp|vib>          inject a simulated fault
+lcd status | dash | init | test
+lcd rot <0-3>                  rotation (0/2 landscape, 1/3 portrait)
+lcd invert <0|1>               colour inversion off/on
+rtos tasks | stats | reset | bench        (FreeRTOS build only)
 ```
+
+Command names from the project specification are accepted as well:
+
+| Specification name | Same as | Notes |
+|---|---|---|
+| `memory status` | `mem info` | |
+| `system statistics` | `perf status` | |
+| `task list` | `rtos tasks` | the bare-metal build lists the main-loop jobs instead |
+
+`help`, `system info`, `system uptime`, `gpio read`, `gpio write`,
+`timer status`, `log read` and `system reset` already use the
+specification's names.
 
 The output formats of `log read` and the fault report are described in
 [05-diagnostics.md](05-diagnostics.md) and

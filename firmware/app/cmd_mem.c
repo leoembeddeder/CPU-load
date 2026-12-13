@@ -86,6 +86,8 @@ static cli_status_t mem_read(int argc, char *argv[])
 static const cli_cmd_t k_cmds[] = {
     { "mem info", "",               "flash/RAM/heap/stack usage",           0U, 0U, mem_info },
     { "mem read", "<addr> [words]", "hex dump of flash/SRAM (1..64 words)", 1U, 2U, mem_read },
+    /* Name used in the project specification. */
+    { "memory status", "",          "same as 'mem info'",                   0U, 0U, mem_info },
 };
 
 void cmd_mem_register(void)

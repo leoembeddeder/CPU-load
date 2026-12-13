@@ -76,6 +76,15 @@ def main() -> int:
         s2 = re.search(r"\((\d+) s\)", u2)
         check("system uptime advances", bool(s1 and s2 and int(s2.group(1)) > int(s1.group(1))))
 
+        # Command names from the project specification
+        check("spec: memory status", "MPU no-access" in cmd(port, "memory status"))
+        check("spec: system statistics", "CPU load" in cmd(port, "system statistics"))
+        out = cmd(port, "task list")
+        check("spec: task list", "console" in out and ("IDLE" in out or "Bare-metal" in out))
+        out = cmd(port, "help")
+        check("spec: help lists them", all(n in out for n in
+              ("memory status", "task list", "system statistics", "log read", "system reset")))
+
         # GPIO
         check("gpio read button released", "PC13 = 1" in cmd(port, "gpio read PC13"))
         check("gpio write reserved pin refused", "ERR 4" in cmd(port, "gpio write PA2 0"))
@@ -149,8 +158,13 @@ def main() -> int:
         check("tim6 irq latency", bool(m) and int(m.group(2)) < 2000, m.group(0) if m else "")
         cmd(port, "serial mode poll")
         time.sleep(2.2)
-        out = cmd(port, "perf status", char_gap_s=0.01)
-        m = re.search(r"CPU load\s+(\d+)\.(\d) %", out)
+        # Polled RX: a byte that arrives while the loop is drawing a TFT frame
+        # (up to 32 ms) is overrun, so the command may need another try.
+        for _ in range(3):
+            out = cmd(port, "perf status", char_gap_s=0.01)
+            m = re.search(r"CPU load\s+(\d+)\.(\d) %", out)
+            if m:
+                break
         check("cpu load busy (poll)", bool(m) and int(m.group(1)) >= 99, m.group(0) if m else "")
         cmd(port, "serial mode irq", char_gap_s=0.01)
         cmd(port, "timer start 100")

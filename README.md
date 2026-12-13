@@ -28,6 +28,7 @@ data shown later is generated in firmware and labelled as simulated.
 | 7 | Telemetry protocol, simulated sensors, Python link library + Tk dashboard | verified on hardware |
 | + | TFT dashboard on a 3.5" ILI9488/9486 Arduino shield (both builds) | verified on hardware |
 | 8 | FreeRTOS build: tasks, queue, mutex, ISR notifications, per-task MPU stack guard, bare-metal comparison | verified on hardware |
+| 1.0 | Command names from the spec (`memory status`, `task list`, `system statistics`), architecture diagram and flowcharts, register reference | verified on hardware |
 
 ## Layout
 
@@ -110,5 +111,7 @@ timing and error counters are real measurements.
 - [Module 7: PC monitoring application](docs/07-pc-monitor.md)
 - [Module 8: FreeRTOS version and performance comparison](docs/08-freertos.md)
 - [TFT dashboard (ILI9488/9486 shield)](docs/09-tft-display.md)
+- [System architecture and flowcharts](docs/architecture.md)
+- [Register configuration reference](docs/registers.md)
 - [Communication protocol](docs/protocol.md)
 - [Test log](docs/test-log.md)

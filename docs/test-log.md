@@ -146,10 +146,25 @@ All rows run by `tools/diag_check.py COM3` (39/39) unless noted.
 | 2026-12-12 | serial stress, both builds | unchanged | PASS | poll 0/6, irq 6/6, dma 6/6 |
 | 2026-12-12 | `debug selftest`, host unit tests, CubeIDE build | pass, 0 warnings | PASS | |
 
+## Release 1.0.0: specification commands, documentation
+
+| Date | Test | Expected | Result | Notes |
+|---|---|---|---|---|
+| 2026-12-13 | `make`, `make RTOS=1`, CubeIDE clean build | 0 warnings | PASS | |
+| 2026-12-13 | `memory status`, `system statistics`, `task list`, `help` | spec names work in both builds | PASS | bare-metal `task list` lists the main-loop jobs; FreeRTOS shows the 6 tasks + IDLE |
+| 2026-12-13 | diag_check, bare-metal | all pass | 43/44, then PASS | `cpu load busy (poll)` failed once, see issue #9; passed on rerun and after the fix |
+| 2026-12-13 | diag_check, FreeRTOS | all pass | PASS | 44/44 |
+| 2026-12-13 | `debug selftest`, both builds | all pass | PASS | 141/141 (7 new checks) |
+| 2026-12-13 | serial stress, both builds | unchanged | PASS | poll 0/6, irq 6/6, dma 6/6 |
+| 2026-12-13 | host unit tests | pass | PASS | 19 tests |
+| 2026-12-13 | Mermaid diagrams in architecture.md | render without errors | PASS | all 12 rendered with mermaid 11 |
+| 2026-12-13 | register values in registers.md | match the board | PASS | TIM6 PSC 13 / ARR 64284, BRR 391 (115089 baud), clocks from `system clocks` |
+
 ## Issues found
 
 | # | Symptom | Root cause | Fix | Commit |
 |---|---|---|---|---|
+| 9 | `diag_check` "cpu load busy (poll)" failed once (no reply parsed) | In poll mode the UART is read once per loop pass; a TFT chart frame (up to 32 ms) is longer than the script's 10 ms character gap, so a command byte was overrun. Expected behaviour of polled RX | The check retries the command up to 3 times in poll mode | 1.0.0 |
 | 8 | `diag_check` GPIO tests failed once the TFT was fitted | The test toggled and floated PB0, which is the shield's LCD_CS | Reserve all 13 TFT pins in `gpio`; test on PC8 instead | TFT |
 | 7 | Fault event / console line showed PC 0xA5A5A5A5 after a task stack overflow | Stale RAM (FreeRTOS stack fill) stored as registers when the frame was not stacked; same bug logged 0 by chance on bare-metal | Zero the registers whenever FRAME_LOST is set | Module 8 |
 | 6 | `rtos` commands: "unknown command" | 13th command table; `CLI_MAX_TABLES` was 12 and `cli_register()` fails silently | Raised to 16 | Module 8 |

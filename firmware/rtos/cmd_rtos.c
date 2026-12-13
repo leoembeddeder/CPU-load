@@ -266,6 +266,8 @@ static const cli_cmd_t k_cmds[] = {
     { "rtos stats", "", "kernel, heap, queue, mutex and ISR->task statistics", 0U, 0U, rtos_stats },
     { "rtos reset", "", "clear the RTOS communication statistics",  0U, 0U, rtos_reset },
     { "rtos bench", "", "queue, mutex and context switch timing",   0U, 0U, rtos_bench },
+    /* Name used in the project specification. */
+    { "task list",  "", "same as 'rtos tasks'",                     0U, 0U, rtos_tasks },
 };
 
 void cmd_rtos_register(void)

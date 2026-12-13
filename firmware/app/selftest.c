@@ -270,6 +270,13 @@ static void test_diag_commands(void)
     CHECK(run_captured("fault test segv") == CLI_ERR_ARG);
     CHECK(run_captured("system uptime") == CLI_OK);
     CHECK(strstr(s_cap, "Uptime ") != NULL);
+    CHECK(run_captured("memory status") == CLI_OK);         /* spec names */
+    CHECK(strstr(s_cap, "Stack ") != NULL);
+    CHECK(run_captured("system statistics") == CLI_OK);
+    CHECK(strstr(s_cap, "CPU load") != NULL);
+    CHECK(run_captured("task list now") == CLI_ERR_ARGC);
+    CHECK(run_captured("system uptime") == CLI_OK);
+    CHECK(strstr(s_cap, "Uptime ") != NULL);
     CHECK(run_captured("mem read 0x08000001") == CLI_ERR_ARG);      /* unaligned */
     CHECK(run_captured("mem read 0x40004400") == CLI_ERR_ARG);      /* peripheral */
     CHECK(run_captured("mem read 0x2001F000") == CLI_ERR_ARG);      /* stack guard */
