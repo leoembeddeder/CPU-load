@@ -46,6 +46,20 @@ static const protected_pin_t k_protected[] = {
     { 2U, 15U, "LSE oscillator" },
     { 7U, 0U,  "HSE oscillator" },
     { 7U, 1U,  "HSE oscillator" },
+    /* 3.5" TFT shield on the Arduino header (drivers/ili948x.h) */
+    { 0U, 0U,  "TFT shield LCD_RD" },
+    { 0U, 1U,  "TFT shield LCD_WR" },
+    { 0U, 4U,  "TFT shield LCD_RS" },
+    { 1U, 0U,  "TFT shield LCD_CS" },
+    { 2U, 1U,  "TFT shield LCD_RST" },
+    { 0U, 9U,  "TFT shield LCD_D0" },
+    { 2U, 7U,  "TFT shield LCD_D1" },
+    { 0U, 10U, "TFT shield LCD_D2" },
+    { 1U, 3U,  "TFT shield LCD_D3" },
+    { 1U, 5U,  "TFT shield LCD_D4" },
+    { 1U, 4U,  "TFT shield LCD_D5" },
+    { 1U, 10U, "TFT shield LCD_D6" },
+    { 0U, 8U,  "TFT shield LCD_D7" },
 };
 
 static const char *const k_mode_names[] = { "input", "output", "af", "analog" };

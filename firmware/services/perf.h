@@ -44,6 +44,12 @@ void perf_loop_begin(void);
 void perf_loop_end(void);
 /* Sleep until the next interrupt if allowed and no input is waiting. */
 void perf_idle(bool allowed);
+/* Close the CPU load window if it is due. perf_loop_end() does this in the
+   superloop; under FreeRTOS a periodic task calls it instead. */
+void perf_window_poll(void);
+/* Close the CPU load window if it is due. perf_loop_end() does this in the
+   superloop; under FreeRTOS a periodic task calls it instead. */
+void perf_window_poll(void);
 
 void perf_cmd_begin(void);
 void perf_cmd_end(const char *line);

@@ -8,8 +8,9 @@ it over the ST-LINK virtual COM port.
 - Custom startup code and linker script
 - UART console with a command interface
 - Diagnostics: system info, uptime, memory, faults, event log, performance
-- FreeRTOS version as the final stage
+- FreeRTOS version built from the same sources (`make RTOS=1`), with a measured comparison
 - Python host application for monitoring
+- Optional 3.5" ILI9488/ILI9486 TFT shield: live diagnostics on the board itself
 
 The only hardware needed is the Nucleo board and a USB cable. Any "sensor"
 data shown later is generated in firmware and labelled as simulated.
@@ -25,7 +26,8 @@ data shown later is generated in firmware and labelled as simulated.
 | 5 | Diagnostic services: system info, uptime, GPIO, timers, event log (RAM + flash), fault capture | verified on hardware |
 | 6 | Stack watermark + MPU guard, CPU load, IRQ latency, benchmarks, fault context and call stack | verified on hardware |
 | 7 | Telemetry protocol, simulated sensors, Python link library + Tk dashboard | verified on hardware |
-| 8 | FreeRTOS integration | – |
+| + | TFT dashboard on a 3.5" ILI9488/9486 Arduino shield (both builds) | verified on hardware |
+| 8 | FreeRTOS build: tasks, queue, mutex, ISR notifications, per-task MPU stack guard, bare-metal comparison | verified on hardware |
 
 ## Layout
 
@@ -36,9 +38,11 @@ firmware/
   cli/        command engine: tokenizer, dispatcher, argument validation
   comm/       communication layer: ring buffer, serial (poll/irq/dma)
   drivers/    register-level drivers: rcc, gpio, systick, uart, nvic, dma,
-              tim, flash, crc, mpu, dwt
+              tim, flash, crc, mpu, dwt, ili948x (TFT)
   services/   sysinfo, event log, health monitor, fault capture,
               memory statistics, performance monitoring
+  rtos/       FreeRTOS build: tasks, rtos commands, FreeRTOSConfig.h,
+              FreeRTOS-Kernel V11.3.3 (unmodified)
   startup/    vector table + Reset_Handler (C), newlib _sbrk
   cmsis/      CMSIS core + STM32F4 device headers
   STM32F446RETX_FLASH.ld
@@ -59,7 +63,8 @@ C/C++ Application*.
 
 ```bash
 cd firmware
-make && make flash
+make && make flash                  # bare-metal superloop
+make RTOS=1 && make RTOS=1 flash    # FreeRTOS version
 ```
 
 Then open the console (115200 8N1):
@@ -103,5 +108,7 @@ timing and error counters are real measurements.
 - [Module 5: diagnostic services](docs/05-diagnostics.md)
 - [Module 6: memory, performance and fault diagnostics](docs/06-memory-performance.md)
 - [Module 7: PC monitoring application](docs/07-pc-monitor.md)
+- [Module 8: FreeRTOS version and performance comparison](docs/08-freertos.md)
+- [TFT dashboard (ILI9488/9486 shield)](docs/09-tft-display.md)
 - [Communication protocol](docs/protocol.md)
 - [Test log](docs/test-log.md)

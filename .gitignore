@@ -1,5 +1,6 @@
 # Build output
 firmware/build/
+firmware/build-rtos/
 *.o
 *.d
 *.elf

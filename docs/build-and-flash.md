@@ -72,7 +72,14 @@ export PATH="$(ls -d $IDE/*gnu-tools-for-stm32*/tools/bin):$(ls -d $IDE/*externa
 cd firmware
 make            # build
 make flash      # program the board over ST-LINK and reset it
+
+make RTOS=1         # FreeRTOS version -> build-rtos/stm32-diag-rtos.elf
+make RTOS=1 flash
 ```
+
+The FreeRTOS version is built only by the Makefile. `rtos/` is not one of
+the CubeIDE project's source folders, so the IDE keeps building the
+bare-metal version.
 
 `make` prints Flash/RAM usage at the end (`--print-memory-usage`). The map
 file `build/stm32-diag.map` shows where every symbol ended up. The Makefile

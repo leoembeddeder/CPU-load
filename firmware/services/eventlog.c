@@ -66,6 +66,9 @@ static const ev_desc_t k_desc[EV_COUNT] = {
     [EV_LOOP_STALL]    = { "loop_stall",    "perf",   EV_LVL_WARN  },
     [EV_SIM_TEMP_HIGH] = { "sim_temp_high", "sim",    EV_LVL_WARN  },
     [EV_SIM_VIB_HIGH]  = { "sim_vib_high",  "sim",    EV_LVL_WARN  },
+    [EV_RTOS_STACK_OVF]  = { "task_stack_ovf", "rtos", EV_LVL_ERROR },
+    [EV_RTOS_ALLOC_FAIL] = { "rtos_alloc_fail", "rtos", EV_LVL_ERROR },
+    [EV_RTOS_ASSERT]     = { "rtos_assert",   "rtos",   EV_LVL_ERROR },
 };
 
 static bool ram_log_valid(void)

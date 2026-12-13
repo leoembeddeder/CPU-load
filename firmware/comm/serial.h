@@ -72,6 +72,16 @@ bool   serial_getc(char *c);
 bool   serial_rx_pending(void);
 void   serial_flush(void);
 
+/* Hooks with empty weak defaults (overridden by the FreeRTOS build):
+   serial_rx_hook()      called at the end of a USART2 / DMA RX interrupt
+                         that put at least one byte into the RX ring, so a
+                         task can block until input arrives;
+   serial_tx_wait_hook() called by serial_write() each time it finds the
+                         TX ring full, so the caller can sleep instead of
+                         spinning. */
+void serial_rx_hook(void);
+void serial_tx_wait_hook(void);
+
 void serial_get_stats(serial_stats_t *out);
 void serial_get_buffers(serial_buffers_t *out);
 void serial_reset_stats(void);

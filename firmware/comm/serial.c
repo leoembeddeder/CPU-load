@@ -56,10 +56,29 @@ static volatile uint32_t s_tx_dma_len;
 /* Common RX helpers                                                        */
 /* ------------------------------------------------------------------------ */
 
+static volatile bool s_rx_new;          /* bytes pushed since the last hook */
+
+__attribute__((weak)) void serial_rx_hook(void)
+{
+}
+
+__attribute__((weak)) void serial_tx_wait_hook(void)
+{
+}
+
+static void rx_hook_if_new(void)
+{
+    if (s_rx_new) {
+        s_rx_new = false;
+        serial_rx_hook();
+    }
+}
+
 static void rx_push(uint8_t byte)
 {
     if (rb_put(&s_rx, byte)) {
         s_stats.rx_bytes++;
+        s_rx_new = true;
     } else {
         s_stats.rx_dropped++;
     }
@@ -219,6 +238,7 @@ void USART2_IRQHandler(void)
             }
         }
     }
+    rx_hook_if_new();
 }
 
 void DMA1_Stream5_IRQHandler(void)          /* USART2 RX */
@@ -234,6 +254,7 @@ void DMA1_Stream5_IRQHandler(void)          /* USART2 RX */
         s_stats.dma_errors++;
         rx_dma_start();
     }
+    rx_hook_if_new();
 }
 
 void DMA1_Stream6_IRQHandler(void)          /* USART2 TX */
@@ -405,9 +426,12 @@ size_t serial_write(const void *data, size_t len)
             p += n;
             left -= n;
             tx_kick();
-        } else if (!waited) {
-            waited = true;
-            s_stats.tx_full_waits++;    /* ring full: spin until ISR drains */
+        } else {
+            if (!waited) {
+                waited = true;
+                s_stats.tx_full_waits++;
+            }
+            serial_tx_wait_hook();      /* bare-metal: spin until ISR drains */
         }
     }
     return len;

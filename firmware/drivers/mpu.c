@@ -40,6 +40,18 @@ void mpu_disable(void)
     __ISB();
 }
 
+void mpu_task_guard_set(uint32_t base)
+{
+    /* RBAR with VALID selects the region, so two writes are enough. */
+    MPU->RBAR = (base & MPU_RBAR_ADDR_Msk) | MPU_RBAR_VALID_Msk | MPU_TASK_GUARD_REGION;
+    MPU->RASR = (base == 0U) ? 0U
+              : (MPU_RASR_XN_Msk
+                 | (0U << MPU_RASR_AP_Pos)
+                 | MPU_RASR_S_Msk | MPU_RASR_C_Msk
+                 | (4U << MPU_RASR_SIZE_Pos)      /* 2^(4+1) = 32 bytes */
+                 | MPU_RASR_ENABLE_Msk);
+}
+
 bool mpu_guard_enabled(void)
 {
     if ((MPU->CTRL & MPU_CTRL_ENABLE_Msk) == 0U) {

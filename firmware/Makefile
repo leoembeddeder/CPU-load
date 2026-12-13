@@ -31,6 +31,7 @@ SRCS := \
 	drivers/flash.c \
 	drivers/crc.c \
 	drivers/mpu.c \
+	drivers/ili948x.c \
 	bsp/board.c \
 	comm/ringbuf.c \
 	comm/serial.c \
@@ -56,6 +57,9 @@ SRCS := \
 	app/cmd_mem.c \
 	app/cmd_perf.c \
 	app/cmd_monitor.c \
+	app/cmd_lcd.c \
+	app/gfx.c \
+	app/lcd_dash.c \
 	app/telemetry.c \
 	app/selftest.c \
 	app/main.c
@@ -71,6 +75,24 @@ INCS := \
 	-Icmsis/device/Include
 
 DEFS := -DSTM32F446xx
+
+# FreeRTOS variant: make RTOS=1 (separate output folder and file name).
+# Same drivers, services and commands; rtos/main_rtos.c replaces app/main.c.
+ifeq ($(RTOS),1)
+BUILD  := build-rtos
+TARGET := stm32-diag-rtos
+KERNEL := rtos/FreeRTOS-Kernel
+SRCS := $(filter-out app/main.c,$(SRCS)) \
+	rtos/main_rtos.c \
+	rtos/cmd_rtos.c \
+	$(KERNEL)/tasks.c \
+	$(KERNEL)/queue.c \
+	$(KERNEL)/list.c \
+	$(KERNEL)/portable/GCC/ARM_CM4F/port.c \
+	$(KERNEL)/portable/MemMang/heap_4.c
+INCS += -Irtos -I$(KERNEL)/include -I$(KERNEL)/portable/GCC/ARM_CM4F
+DEFS += -DUSE_RTOS=1
+endif
 
 CPU := -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard
 

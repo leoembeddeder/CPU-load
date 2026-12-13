@@ -117,6 +117,13 @@ static bool is_return_address(uint32_t v)
     return bl || blxr;
 }
 
+__attribute__((weak)) bool fault_task_guard_hit(uint32_t sp, uint32_t exc_return)
+{
+    (void)sp;
+    (void)exc_return;
+    return false;
+}
+
 void fault_capture(const uint32_t *frame, uint32_t exc_return, uint32_t type)
 {
     /* The guard region may hold the frame we are about to read. We reset
@@ -181,8 +188,17 @@ void fault_capture(const uint32_t *frame, uint32_t exc_return, uint32_t type)
             }
         }
     }
-    if (sp < memstat_guard_base() + MEMSTAT_STACK_GUARD_SIZE + 32U) {
-        flags |= FAULT_FLAG_STACK_OVF;
+    if ((flags & FAULT_FLAG_FRAME_LOST) != 0U) {
+        /* Keep the backtrace (it scans what really is on the stack) but not
+           the "registers": they are stale RAM, e.g. a stack fill pattern. */
+        s_rec.r0 = s_rec.r1 = s_rec.r2 = s_rec.r3 = 0U;
+        s_rec.r12 = s_rec.lr = s_rec.pc = s_rec.xpsr = 0U;
+    }
+    if (sp < memstat_guard_base() + MEMSTAT_STACK_GUARD_SIZE + 32U
+        && sp >= memstat_guard_base() - 256U) {
+        flags |= FAULT_FLAG_STACK_OVF;              /* main stack (MSP) */
+    } else if (fault_task_guard_hit(sp, exc_return)) {
+        flags |= FAULT_FLAG_STACK_OVF;              /* task stack (PSP) */
     }
 
     s_rec.type       = type;
@@ -354,8 +370,13 @@ void fault_print_report(const fault_record_t *r, fault_print_t print)
     }
     print(buf);
     if ((r->flags & FAULT_FLAG_STACK_OVF) != 0U) {
-        snprintf(buf, sizeof buf, "  -> STACK OVERFLOW: SP 0x%08lX reached the guard at 0x%08lX\r\n",
-                 (unsigned long)r->sp, (unsigned long)memstat_guard_base());
+        if (r->sp < memstat_stack_top() && r->sp >= memstat_guard_base() - 256U) {
+            snprintf(buf, sizeof buf, "  -> STACK OVERFLOW: SP 0x%08lX reached the guard at 0x%08lX\r\n",
+                     (unsigned long)r->sp, (unsigned long)memstat_guard_base());
+        } else {
+            snprintf(buf, sizeof buf, "  -> STACK OVERFLOW: task SP 0x%08lX reached its MPU guard"
+                     " (task name in the event log)\r\n", (unsigned long)r->sp);
+        }
         print(buf);
     }
 

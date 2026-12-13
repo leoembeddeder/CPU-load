@@ -54,7 +54,14 @@ void perf_loop_end(void)
         s_loop_max_monitor = busy;
     }
     s_win_passes++;
+    perf_window_poll();
+}
 
+void perf_window_poll(void)
+{
+    /* Masked: the idle task adds sleep time, other tasks count passes. */
+    uint32_t key = critical_enter();
+    uint32_t now = tim2_us();
     uint32_t window = now - s_win_start;
     if (window >= PERF_WINDOW_US) {
         uint32_t sleep = (s_win_sleep < window) ? s_win_sleep : window;
@@ -68,6 +75,7 @@ void perf_loop_end(void)
         s_win_sleep  = 0U;
         s_win_passes = 0U;
     }
+    critical_exit(key);
 }
 
 void perf_idle(bool allowed)

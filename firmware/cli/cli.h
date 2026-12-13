@@ -24,7 +24,7 @@
 
 #define CLI_MAX_ARGS     12U    /* tokens per line, including command words */
 #define CLI_LINE_MAX     96U
-#define CLI_MAX_TABLES   12U
+#define CLI_MAX_TABLES   16U
 #define CLI_ARGS_ANY     0xFFU
 
 typedef enum {

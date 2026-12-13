@@ -48,4 +48,10 @@ void sim_poll(uint32_t now_ms); /* main loop: slow signals, RMS window, alarms *
 void sim_get(sim_values_t *out);
 void sim_inject(sim_inject_t what, uint32_t now_ms);
 
+/* The TIM6 callback registered by sim_init() is
+   sim_vib_accumulate(sim_vib_generate()). The FreeRTOS build splits it:
+   the ISR generates the sample and queues it, a task accumulates it. */
+float sim_vib_generate(void);           /* ISR context */
+void  sim_vib_accumulate(float sample_mg);
+
 #endif /* SIMSENSOR_H */

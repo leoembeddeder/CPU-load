@@ -50,6 +50,9 @@ typedef enum {
     EV_LOOP_STALL,          /* value: longest main loop pass in us */
     EV_SIM_TEMP_HIGH,       /* value: simulated temperature, centi-C */
     EV_SIM_VIB_HIGH,        /* value: simulated vibration RMS, mg */
+    EV_RTOS_STACK_OVF,      /* value: first 4 chars of the task name */
+    EV_RTOS_ALLOC_FAIL,     /* value: free heap bytes */
+    EV_RTOS_ASSERT,         /* value: source line of the failed configASSERT */
     EV_COUNT
 } ev_code_t;
 

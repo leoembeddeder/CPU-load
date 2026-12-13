@@ -1,7 +1,7 @@
 /*
  * STM32 Embedded Diagnostic & Management System
  *
- * Stage: Module 7 - telemetry for the PC monitor (bare-metal superloop)
+ * Bare-metal superloop build (the FreeRTOS build lives in rtos/)
  *
  * main() only brings the system up and runs the loop. Commands live in
  * app/cmd_*.c and are dispatched by the CLI engine in cli/.
@@ -16,6 +16,7 @@
 #include "console.h"
 #include "eventlog.h"
 #include "fault.h"
+#include "lcd_dash.h"
 #include "led_ctrl.h"
 #include "memstat.h"
 #include "monitor.h"
@@ -36,7 +37,7 @@
 
 static void print_banner(void)
 {
-    console_puts("\r\n" FW_NAME " v" FW_VERSION "\r\n");
+    console_puts("\r\n" FW_NAME " v" FW_VERSION " (" FW_VARIANT ")\r\n");
     console_puts("Build: " __DATE__ " " __TIME__ "\r\n");
     console_printf("Reset cause: %s (RCC_CSR flags 0x%08lX)\r\n",
                    rcc_reset_cause_str(sysinfo_reset_flags()), (unsigned long)sysinfo_reset_flags());
@@ -94,6 +95,7 @@ int main(void)
     cmd_mem_register();
     cmd_perf_register();
     cmd_monitor_register();
+    cmd_lcd_register();
 
     eventlog_add(EV_BOOT, sysinfo_boot_count());
     eventlog_add(EV_RESET_CAUSE, reset_flags);
@@ -102,6 +104,8 @@ int main(void)
     }
 
     print_banner();
+    console_printf("Display: %s\r\n", lcd_dash_init() ? "ILI948x found, dashboard on"
+                                                       : "none found");
     (void)fault_boot_report(console_puts);
     monitor_init(systick_millis());
     console_puts(PROMPT);
@@ -129,6 +133,7 @@ int main(void)
         }
 
         telemetry_poll(now, PROMPT);
+        lcd_dash_poll(now);
 
         uint32_t delay = cmd_debug_loop_delay_ms();
         if (delay != 0U) {

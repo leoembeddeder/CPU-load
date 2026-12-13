@@ -25,11 +25,21 @@ void systick_init(uint32_t hclk_hz, uint32_t tick_hz)
                   | SysTick_CTRL_ENABLE_Msk;
 }
 
+__attribute__((weak)) void systick_tick_hook(void)
+{
+}
+
+__attribute__((weak)) void systick_add_hook(uint32_t ms)
+{
+    (void)ms;
+}
+
 void SysTick_Handler(void)
 {
     if (++s_ticks == 0U) {
         s_wraps++;
     }
+    systick_tick_hook();
 }
 
 uint32_t systick_millis(void)
@@ -61,6 +71,7 @@ void systick_add_ms(uint32_t ms)
         s_wraps++;
     }
     __set_PRIMASK(primask);
+    systick_add_hook(ms);
 }
 
 void systick_delay_ms(uint32_t ms)

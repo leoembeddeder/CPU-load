@@ -24,7 +24,12 @@ static cli_status_t perf_status(int argc, char *argv[])
                    (unsigned long)s.windows,
                    s.sleeping ? "" : "\r\n            loop does not sleep in this mode (poll / loop delay)");
     }
+    /* FreeRTOS build: the "loop" is one pass of the console task. */
+#if defined(USE_RTOS) && (USE_RTOS != 0)
+    cli_printf("Console task %lu passes/s, longest busy pass %lu us\r\n",
+#else
     cli_printf("Main loop   %lu passes/s, longest busy pass %lu us\r\n",
+#endif
                (unsigned long)s.loop_rate, (unsigned long)s.loop_max_us);
     if (s.max_cmd[0] != '\0') {
         cli_printf("Slowest cmd %lu us  '%s'\r\n", (unsigned long)s.max_cmd_us, s.max_cmd);

@@ -43,6 +43,10 @@ typedef struct {
 #define FAULT_FLAG_FP_FRAME     (1UL << 2)  /* extended frame with FPU state */
 #define FAULT_FLAG_FRAME_LOST   (1UL << 3)  /* stacking failed: frame is stale RAM */
 
+/* Weak hook, default false. The FreeRTOS build returns true when a fault
+   taken on the process stack hit the running task's MPU stack guard. */
+bool fault_task_guard_hit(uint32_t sp, uint32_t exc_return);
+
 typedef void (*fault_print_t)(const char *s);
 
 /* Enable the configurable fault handlers and divide-by-zero trapping.

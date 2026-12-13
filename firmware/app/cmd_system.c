@@ -19,7 +19,7 @@ static cli_status_t system_info(int argc, char *argv[])
     sysinfo_chip_t chip;
     sysinfo_read_chip(&chip);
 
-    cli_puts("Firmware  " FW_NAME " v" FW_VERSION ", built " __DATE__ " " __TIME__ "\r\n");
+    cli_puts("Firmware  " FW_NAME " v" FW_VERSION " (" FW_VARIANT "), built " __DATE__ " " __TIME__ "\r\n");
     cli_puts("Compiler  GCC " __VERSION__ "\r\n");
     cli_printf("Device    0x%03X %s, rev 0x%04X (%s)\r\n",
                chip.dev_id, sysinfo_dev_name(chip.dev_id),
@@ -75,7 +75,7 @@ static cli_status_t system_version(int argc, char *argv[])
 {
     (void)argc;
     (void)argv;
-    cli_puts(FW_NAME " v" FW_VERSION ", built " __DATE__ " " __TIME__ "\r\n");
+    cli_puts(FW_NAME " v" FW_VERSION " (" FW_VARIANT "), built " __DATE__ " " __TIME__ "\r\n");
     return CLI_OK;
 }
 

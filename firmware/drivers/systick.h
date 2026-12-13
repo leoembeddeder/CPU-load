@@ -12,4 +12,11 @@ void     systick_delay_ms(uint32_t ms);
    stalled by a flash erase (the handler itself lives in flash). */
 void     systick_add_ms(uint32_t ms);
 
+/* Hooks with empty weak defaults. The FreeRTOS build overrides them:
+   systick_tick_hook() runs at the end of every SysTick interrupt (the
+   kernel tick shares the 1 kHz SysTick), systick_add_hook() is told about
+   time added by systick_add_ms() so the kernel tick count can catch up. */
+void     systick_tick_hook(void);
+void     systick_add_hook(uint32_t ms);
+
 #endif /* SYSTICK_H */

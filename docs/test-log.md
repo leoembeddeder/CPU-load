@@ -119,10 +119,40 @@ All rows run by `tools/diag_check.py COM3` (39/39) unless noted.
 | 2026-12-10 | `debug selftest` | all pass | PASS | 134/134 |
 | 2026-12-10 | diag_check + serial stress (regression) | unchanged | PASS | 39/39; irq 1681 IRQs, dma 22 |
 
+## Module 8: FreeRTOS version
+
+| Date | Test | Expected | Result | Notes |
+|---|---|---|---|---|
+| 2026-12-12 | `make` and `make RTOS=1` | 0 warnings | PASS | kernel builds clean with project flags; CubeIDE build 0 warnings |
+| 2026-12-12 | `rtos tasks` | 6 tasks, stacks, CPU % | PASS | IDLE 97-99 % when idle |
+| 2026-12-12 | TIM6 ISR -> sensor task queue | no drops | PASS | 3154 samples, 0 dropped, max 1 waiting; 1197 cycles avg |
+| 2026-12-12 | `rtos bench` | plausible kernel timing | PASS | notify -> task 706 cycles, round trip 1793 |
+| 2026-12-12 | `fault test stack` (console task) | MPU guard catches it | PASS | STACK OVERFLOW (task SP), `task_stack_ovf` "cons" |
+| 2026-12-12 | diag_check on FreeRTOS build | 39/39 | PASS | including all fault tests |
+| 2026-12-12 | serial stress on FreeRTOS build | same as bare-metal | PASS | poll 0/6, irq 6/6, dma 6/6 |
+| 2026-12-12 | `debug selftest` on both builds | all pass | PASS | 134/134 |
+| 2026-12-12 | Telemetry 100 ms with 200 ms busy work | on time | PASS (RTOS) | bare-metal 200 ms intervals, FreeRTOS 100 ms |
+| 2026-12-12 | Bare-metal regression after shared-code changes | unchanged | PASS | 39/39, stress unchanged, host tests OK |
+
+## TFT dashboard (ILI9488 shield)
+
+| Date | Test | Expected | Result | Notes |
+|---|---|---|---|---|
+| 2026-12-12 | `lcd init` ID read | 0x9486 or 0x9488 | PASS | `00 00 94 88`: ILI9488 |
+| 2026-12-12 | `lcd test` colour bars and markers | correct order and orientation | PASS | checked by eye on the panel |
+| 2026-12-12 | Full-screen fill time | | 68.0 -> 23.2 ms | BSRR words hoisted out of the pixel loop |
+| 2026-12-12 | Dashboard on FreeRTOS and bare-metal | readable, updating | PASS | checked by eye; 12.8 / 32.2 ms per frame |
+| 2026-12-12 | diag_check, both builds | all pass | PASS | 40/40 (new: TFT pin refused) |
+| 2026-12-12 | serial stress, both builds | unchanged | PASS | poll 0/6, irq 6/6, dma 6/6 |
+| 2026-12-12 | `debug selftest`, host unit tests, CubeIDE build | pass, 0 warnings | PASS | |
+
 ## Issues found
 
 | # | Symptom | Root cause | Fix | Commit |
 |---|---|---|---|---|
+| 8 | `diag_check` GPIO tests failed once the TFT was fitted | The test toggled and floated PB0, which is the shield's LCD_CS | Reserve all 13 TFT pins in `gpio`; test on PC8 instead | TFT |
+| 7 | Fault event / console line showed PC 0xA5A5A5A5 after a task stack overflow | Stale RAM (FreeRTOS stack fill) stored as registers when the frame was not stacked; same bug logged 0 by chance on bare-metal | Zero the registers whenever FRAME_LOST is set | Module 8 |
+| 6 | `rtos` commands: "unknown command" | 13th command table; `CLI_MAX_TABLES` was 12 and `cli_register()` fails silently | Raised to 16 | Module 8 |
 | 5 | TIM6 handler max rose from 128 to 4345 cycles after a few minutes | `sinf(2*pi*10*t)` with t = seconds since boot: large arguments need costly range reduction | Take t modulo the signal period (606 cycles) | Module 7 |
 | 4 | Stack overflow report printed garbage registers ("PC 0x5FA97515", "IRQ 492") | On MSTKERR the core never wrote the exception frame; the words at SP were old RAM | Check CFSR MSTKERR/STKERR: mark the frame as lost and print "not available" instead of registers | Module 6 |
 | 3 | `log save` reported 2 ms, and uptime fell ~0.85 s behind per save. The command echo was split around the save | Sector erase stalls all flash reads (~845 ms), including the SysTick handler and the serial interrupts | Measure the real time with TIM2 and add the missed ms back (`systick_add_ms`); `serial_flush()` before erasing | Module 5 |

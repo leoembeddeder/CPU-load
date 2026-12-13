@@ -43,7 +43,7 @@ static float noise(uint32_t *state, float amplitude)
     return amplitude * ((float)(x >> 8) * (2.0f / 16777216.0f) - 1.0f);
 }
 
-static void vib_sample(void)
+float sim_vib_generate(void)
 {
     static uint32_t isr_rng = 0x9E3779B9UL;
     /* Keep the angle within one period. sinf() of a large argument needs
@@ -52,8 +52,22 @@ static void vib_sample(void)
     float t = (float)(tim2_us() % VIB_PERIOD_US) * 1e-6f;
     float a = s_vib_gain * VIB_AMP_MG * sinf(TWO_PI * VIB_FREQ_HZ * t)
             + noise(&isr_rng, VIB_NOISE_MG);
-    s_vib_sumsq += a * a;
+    return a;
+}
+
+void sim_vib_accumulate(float sample_mg)
+{
+    /* Masked: under FreeRTOS this runs in a task, and sim_poll() in
+       another task reads and clears the sums. */
+    uint32_t key = critical_enter();
+    s_vib_sumsq += sample_mg * sample_mg;
     s_vib_n++;
+    critical_exit(key);
+}
+
+static void vib_sample(void)
+{
+    sim_vib_accumulate(sim_vib_generate());
 }
 
 void sim_init(void)
