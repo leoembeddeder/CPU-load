@@ -26,10 +26,13 @@ TLM_FIELDS_V1 = (
     "log_error",
     "tim6_late",
     "tim6_ticks",
-    "sim_temp_cc",      # SIMULATED, centi-degrees C
+    "temp_cc",          # centi-degrees C: die temperature MEASURED (fw >= 1.1),
+                        # simulated before
     "sim_pressure_pa",  # SIMULATED
     "sim_vib_mg",       # SIMULATED, RMS
+    "vdda_mv",          # MEASURED supply voltage, fw >= 1.1 (optional)
 )
+TLM_REQUIRED = len(TLM_FIELDS_V1) - 1     # fw 1.0 lines end before vdda_mv
 
 
 class ProtocolError(ValueError):
@@ -52,17 +55,18 @@ class Telemetry:
     log_error: int
     tim6_late: int
     tim6_ticks: int
-    sim_temp_cc: int
+    temp_cc: int
     sim_pressure_pa: int
     sim_vib_mg: int
+    vdda_mv: int | None = None
 
     @property
     def cpu_load(self) -> float:
         return self.cpu_load_pm / 10.0
 
     @property
-    def sim_temp_c(self) -> float:
-        return self.sim_temp_cc / 100.0
+    def temp_c(self) -> float:
+        return self.temp_cc / 100.0
 
     @property
     def sim_pressure_hpa(self) -> float:
@@ -108,8 +112,8 @@ def parse_telemetry(line: str) -> Telemetry:
     if version != 1:
         raise ProtocolError(f"unsupported telemetry version {version}")
     data = values[1:]
-    if len(data) < len(TLM_FIELDS_V1):
-        raise ProtocolError(f"expected {len(TLM_FIELDS_V1)} fields, got {len(data)}")
+    if len(data) < TLM_REQUIRED:
+        raise ProtocolError(f"expected {TLM_REQUIRED} fields, got {len(data)}")
     # Extra trailing fields from a newer firmware are ignored (append-only).
     return Telemetry(version, *data[: len(TLM_FIELDS_V1)])
 

@@ -48,7 +48,7 @@ typedef enum {
     EV_GPIO_MODE,           /* value: (port << 8) | (pin << 2) | mode */
     EV_STACK_HIGH,          /* value: stack peak in bytes */
     EV_LOOP_STALL,          /* value: longest main loop pass in us */
-    EV_SIM_TEMP_HIGH,       /* value: simulated temperature, centi-C */
+    EV_DIE_TEMP_HIGH,       /* value: measured die temperature, centi-C */
     EV_SIM_VIB_HIGH,        /* value: simulated vibration RMS, mg */
     EV_RTOS_STACK_OVF,      /* value: first 4 chars of the task name */
     EV_RTOS_ALLOC_FAIL,     /* value: free heap bytes */

@@ -3,8 +3,9 @@
  *
  *   header   name, version, build variant, uptime
  *   row 1    CPU load | stack peak | UART errors | log warn/err   (measured)
- *   row 2    temperature | pressure | vibration (SIMULATED) | TIM6 late
- *   charts   vibration RMS and temperature, last 116 s (SIMULATED)
+ *   row 2    die temperature + VDDA (measured) | pressure, vibration
+ *            (SIMULATED) | TIM6 late
+ *   charts   vibration RMS (SIMULATED), die temperature (measured), last 116 s
  *   footer   newest event-log entry
  *
  * Values are redrawn in place every 500 ms, charts every second. Nothing
@@ -81,7 +82,7 @@ static const tile_t k_tiles[8] = {
     { 124U,  34U, 112U, 72U, "STACK PEAK",  false },
     { 240U,  34U, 112U, 72U, "UART ERRORS", false },
     { 356U,  34U, 116U, 72U, "LOG WARN/ERR", false },
-    {   8U, 110U, 112U, 72U, "TEMP",        true  },
+    {   8U, 110U, 112U, 72U, "DIE TEMP",    false },
     { 124U, 110U, 112U, 72U, "PRESSURE",    true  },
     { 240U, 110U, 112U, 72U, "VIBRATION",   true  },
     { 356U, 110U, 116U, 72U, "TIM6 LATE",   false },
@@ -118,7 +119,7 @@ static void draw_static(void)
     }
 
     gfx_text(CHART1_X, (uint16_t)(CHART_Y - 10U), "VIBRATION RMS mg  [SIMULATED]", 1U, C_SIM, C_BG);
-    gfx_text(CHART2_X, (uint16_t)(CHART_Y - 10U), "TEMPERATURE C  [SIMULATED]", 1U, C_SIM, C_BG);
+    gfx_text(CHART2_X, (uint16_t)(CHART_Y - 10U), "DIE TEMPERATURE C  [MEASURED]", 1U, C_DIM, C_BG);
     gfx_rect(0U, 298U, LCD_W, 22U, C_PANEL);
 }
 
@@ -212,7 +213,12 @@ static void draw_values(uint32_t now)
     snprintf(b, sizeof b, "%s%ld.%01ld", tc < 0 ? "-" : "", (long)((tc < 0 ? -tc : tc) / 100),
              (long)(((tc < 0 ? -tc : tc) % 100) / 10));
     tile_value(4U, b, v.temp_alarm ? C_ERR : C_TEXT);
-    tile_unit(4U, v.temp_alarm ? "C  ALARM >= 35.0" : "C  alarm >= 35.0");
+    if (v.temp_alarm) {
+        tile_unit(4U, "C  ALARM >= 50.0");
+    } else {
+        snprintf(b, sizeof b, "C  VDDA %lu mV", (unsigned long)v.vdda_mv);
+        tile_unit(4U, b);
+    }
 
     snprintf(b, sizeof b, "%lu", (unsigned long)(v.pressure_pa / 100U));
     tile_value(5U, b, C_TEXT);
@@ -293,7 +299,7 @@ void lcd_dash_poll(uint32_t now)
         s_last_chart_ms = now;
         sample_charts();
         draw_chart(CHART1_X, s_vib, -1, 0, 400, 200, C_SIM);
-        draw_chart(CHART2_X, s_temp, INT16_MIN, 200, 400, 350, C_WARN);
+        draw_chart(CHART2_X, s_temp, INT16_MIN, 200, 600, 500, C_WARN);  /* 20..60 C */
     }
     s_last_frame_us = tim2_us() - t0;
     if (s_last_frame_us > s_max_frame_us) {

@@ -30,11 +30,19 @@ class TelemetryTests(unittest.TestCase):
         self.assertEqual(t.seq, 0)
         self.assertEqual(t.uptime_ms, 3933)
         self.assertEqual(t.stack_peak, 828)
-        self.assertEqual(t.sim_temp_cc, 2561)
-        self.assertAlmostEqual(t.sim_temp_c, 25.61)
+        self.assertEqual(t.temp_cc, 2561)
+        self.assertAlmostEqual(t.temp_c, 25.61)
         self.assertEqual(t.sim_pressure_pa, 101338)
         self.assertEqual(t.sim_vib_mg, 35)
         self.assertAlmostEqual(t.cpu_load, 0.6)
+        self.assertIsNone(t.vdda_mv)                    # fw 1.0 line: no VDDA field
+
+    def test_real_line_fw_1_1(self):
+        # Captured from the board (firmware v1.1.0): measured die temperature + VDDA.
+        t = parse_telemetry("$TLM,1,0,3900,54,832,75708,16,367,0,2,0,0,0,389,3278,101339,35,3319*67")
+        self.assertAlmostEqual(t.temp_c, 32.78)
+        self.assertEqual(t.vdda_mv, 3319)
+        self.assertEqual(t.sim_vib_mg, 35)
 
     def test_prompt_before_line_is_ignored(self):
         t = parse_telemetry(REAL_TLM_STREAM)
@@ -66,7 +74,7 @@ class TelemetryTests(unittest.TestCase):
     def test_negative_temperature(self):
         values = list(range(16))
         values[13] = -512
-        self.assertAlmostEqual(parse_telemetry(make_tlm(values)).sim_temp_c, -5.12)
+        self.assertAlmostEqual(parse_telemetry(make_tlm(values)).temp_c, -5.12)
 
 
 class ReplyParsingTests(unittest.TestCase):

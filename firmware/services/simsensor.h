@@ -2,41 +2,47 @@
 #define SIMSENSOR_H
 
 /*
- * SIMULATED sensor data. The board has no sensors attached; these values
- * are generated in firmware so the telemetry path and the PC dashboard
- * have something realistic to carry. Everything that reports them labels
- * them "sim".
+ * Sensor values. The board has no external sensors, so most of these are
+ * SIMULATED in firmware to give the telemetry path and the dashboards
+ * something realistic to carry. Everything that reports them labels them.
  *
- *   temperature  25 C + 3 C slow sine (period 120 s) + noise
+ * MEASURED (ADC1, on-chip, drivers/adc.c), every 500 ms:
+ *   temperature  die temperature, factory calibrated
+ *   vdda         supply voltage computed from VREFINT
+ *
+ * SIMULATED:
  *   pressure     101325 Pa + 150 Pa sine (period 300 s) + noise
  *   vibration    10 Hz sine of 50 mg amplitude + noise, SAMPLED in the
  *                TIM6 interrupt; the RMS over each 1 s window is the value
  *                reported. The sampling and RMS are real processing, only
  *                the input signal is synthetic.
  *
- * "sim inject" adds a temporary fault (temperature step or vibration
- * burst) so alarms and the dashboard can be exercised.
+ * "sim inject" adds a temporary fault (+20 C on top of the measured
+ * temperature, or a vibration burst) so alarms and the dashboards can be
+ * exercised; while it is active the temperature is flagged as injected.
  */
 
 #include <stdbool.h>
 #include <stdint.h>
 
-#define SIM_TEMP_ALARM_CC       3500    /* 35.00 C */
+#define DIE_TEMP_ALARM_CC       5000    /* 50.00 C die temperature */
 #define SIM_VIB_ALARM_MG        200U
 
 typedef struct {
-    int32_t  temp_cc;           /* centi-degrees C */
+    int32_t  temp_cc;           /* MEASURED die temperature, centi-degrees C */
+    uint32_t vdda_mv;           /* MEASURED supply voltage */
     uint32_t pressure_pa;
     uint32_t vib_rms_mg;        /* last complete 1 s window */
     uint32_t vib_samples;       /* samples in that window */
     uint32_t inject_ms_left;
     const char *inject_name;
+    bool     temp_injected;     /* +20 C 'sim inject temp' active */
     bool     temp_alarm;
     bool     vib_alarm;
 } sim_values_t;
 
 typedef enum {
-    SIM_INJECT_TEMP = 0,        /* +12 C for 10 s */
+    SIM_INJECT_TEMP = 0,        /* +20 C for 10 s */
     SIM_INJECT_VIB,             /* 8x vibration for 5 s */
     SIM_INJECT_COUNT
 } sim_inject_t;

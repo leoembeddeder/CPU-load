@@ -74,13 +74,12 @@ $TLM,<ver>,<f1>,<f2>,...,<fN>*<CS>\r\n
 
 - **CS:** the XOR of all bytes between `$` and `*` (both excluded), as two
   upper-case hex digits. This is the same rule as NMEA-0183.
-- **Fields:** decimal integers. Only the simulated temperature can be
-  negative.
+- **Fields:** decimal integers. Only the temperature can be negative.
 
 Example captured from the board:
 
 ```
-$TLM,1,6,7379,8,1032,266,61,1140,0,3,1,0,0,737,2611,101341,241*49
+$TLM,1,0,3900,54,832,75708,16,367,0,2,0,0,0,389,3278,101339,35,3319*67
 ```
 
 ### Version 1 fields
@@ -100,13 +99,15 @@ $TLM,1,6,7379,8,1032,266,61,1140,0,3,1,0,0,737,2611,101341,241*49
 | 11 | log_error | count | ERR events |
 | 12 | tim6_late | count | TIM6 intervals over 1.5× nominal |
 | 13 | tim6_ticks | count | TIM6 interrupts since start or reset |
-| 14 | sim_temp_cc | 0.01 °C | **simulated** |
+| 14 | temp_cc | 0.01 °C | **measured** die temperature (ADC1 ch 18) since firmware 1.1; simulated in 1.0 and earlier |
 | 15 | sim_pressure_pa | Pa | **simulated** |
 | 16 | sim_vib_mg | mg RMS | **simulated** (synthetic signal, really sampled at the TIM6 rate) |
+| 17 | vdda_mv | mV | **measured** supply voltage from VREFINT (firmware 1.1+) |
 
-Fields 1–13 are real measurements of the firmware. Fields 14–16 come from
-`services/simsensor.c`, because the board has no sensors fitted. Every UI
-that shows them labels them as simulated.
+Fields 1–14 and 17 are measurements. Fields 15–16 come from
+`services/simsensor.c`, because the board has no pressure or vibration
+sensor. Every UI that shows them labels them as simulated. The host parser
+treats field 17 as optional, so firmware 1.0 records still parse.
 
 **Versioning:** new fields are only ever added at the end, and a parser
 ignores extra trailing fields. If the meaning of an existing field changes,

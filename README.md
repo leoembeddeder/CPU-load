@@ -29,6 +29,7 @@ data shown later is generated in firmware and labelled as simulated.
 | + | TFT dashboard on a 3.5" ILI9488/9486 Arduino shield (both builds) | verified on hardware |
 | 8 | FreeRTOS build: tasks, queue, mutex, ISR notifications, per-task MPU stack guard, bare-metal comparison | verified on hardware |
 | 1.0 | Command names from the spec (`memory status`, `task list`, `system statistics`), architecture diagram and flowcharts, register reference | verified on hardware |
+| 9 | On-chip ADC: measured die temperature and VDDA replace the simulated temperature | verified on hardware |
 
 ## Layout
 
@@ -39,7 +40,7 @@ firmware/
   cli/        command engine: tokenizer, dispatcher, argument validation
   comm/       communication layer: ring buffer, serial (poll/irq/dma)
   drivers/    register-level drivers: rcc, gpio, systick, uart, nvic, dma,
-              tim, flash, crc, mpu, dwt, ili948x (TFT)
+              tim, flash, crc, adc, mpu, dwt, ili948x (TFT)
   services/   sysinfo, event log, health monitor, fault capture,
               memory statistics, performance monitoring
   rtos/       FreeRTOS build: tasks, rtos commands, FreeRTOSConfig.h,
@@ -96,9 +97,11 @@ python -m stm32mon dashboard
 
 ![dashboard](docs/images/dashboard.png)
 
-Temperature, pressure and vibration in the dashboard are **simulated** in
-firmware (no sensors are fitted) and labelled as such; CPU load, stack,
-timing and error counters are real measurements.
+Pressure and vibration in the dashboard are **simulated** in firmware (no
+sensors are fitted) and labelled as such. Temperature is the chip's own die
+temperature and VDDA the supply voltage, both measured with the on-chip ADC
+(v1.1). CPU load, stack, timing and error counters are real measurements.
+The screenshot predates v1.1.
 
 ## Documentation
 
@@ -111,6 +114,7 @@ timing and error counters are real measurements.
 - [Module 7: PC monitoring application](docs/07-pc-monitor.md)
 - [Module 8: FreeRTOS version and performance comparison](docs/08-freertos.md)
 - [TFT dashboard (ILI9488/9486 shield)](docs/09-tft-display.md)
+- [Module 9: on-chip measurements (die temperature, VDDA)](docs/10-onchip-sensors.md)
 - [System architecture and flowcharts](docs/architecture.md)
 - [Register configuration reference](docs/registers.md)
 - [Communication protocol](docs/protocol.md)

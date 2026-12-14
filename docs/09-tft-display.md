@@ -81,8 +81,8 @@ panel with `lcd test`:
 +--------------------------------------------------------------+
 | STM32 DIAG MANAGER          v0.8.0 FreeRTOS   up 0:12:34     |
 | CPU LOAD | STACK PEAK | UART ERRORS | LOG WARN/ERR           |  measured
-| TEMP SIM | PRESS SIM  | VIBRATION SIM | TIM6 LATE            |
-| VIBRATION RMS [SIMULATED]   | TEMPERATURE [SIMULATED]        |  116 s history
+| DIE TEMP | PRESS SIM  | VIBRATION SIM | TIM6 LATE            |  (die temp + VDDA measured, v1.1)
+| VIBRATION RMS [SIMULATED]   | DIE TEMPERATURE [MEASURED]     |  116 s history
 | #41 37.658s ERR rtos task_stack_ovf ...        (last event)  |
 +--------------------------------------------------------------+
 ```

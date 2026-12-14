@@ -60,7 +60,7 @@ size_t telemetry_format(char *buf, size_t size)
     uint32_t uart_err = s.overrun + s.framing + s.noise + s.parity + s.rx_dropped + s.dma_errors;
 
     int n = snprintf(buf, size,
-        "$TLM,%u,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%ld,%lu,%lu",
+        "$TLM,%u,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%ld,%lu,%lu,%lu",
         TELEMETRY_VERSION,
         (unsigned long)s_seq,
         (unsigned long)systick_millis(),
@@ -77,7 +77,8 @@ size_t telemetry_format(char *buf, size_t size)
         (unsigned long)t.ticks,
         (long)v.temp_cc,
         (unsigned long)v.pressure_pa,
-        (unsigned long)v.vib_rms_mg);
+        (unsigned long)v.vib_rms_mg,
+        (unsigned long)v.vdda_mv);
     if (n < 0 || (size_t)n + 6U > size) {
         return 0U;
     }

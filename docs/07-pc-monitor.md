@@ -19,6 +19,11 @@ refreshed itself when the board logged `sim_vib_high`.*
 
 ### Simulated sensor data
 
+> Since v1.1 the temperature is the **measured** die temperature, not the
+> sine model below, and the alarm is at 50 °C. See
+> [10-onchip-sensors.md](10-onchip-sensors.md). Pressure and vibration are
+> still simulated as described here.
+
 The board has no sensors, so `services/simsensor.c` generates three
 signals. They are labelled simulated everywhere they appear: the command
 output, the telemetry field names, and the dashboard charts.

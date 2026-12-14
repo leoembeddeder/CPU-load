@@ -5,8 +5,8 @@
 Layout:
     connection bar
     status tiles      (measured on the board)
-    charts            CPU load (measured) + temperature / pressure /
-                      vibration (SIMULATED, labelled as such)
+    charts            CPU load and die temperature (measured) +
+                      pressure / vibration (SIMULATED, labelled as such)
     tabs              Console | Event log | System
 
 All serial I/O runs on worker threads; results come back to the Tk thread
@@ -189,7 +189,8 @@ class Dashboard:
         tiles.pack(fill="x")
         names = [("uptime", "Uptime"), ("cpu", "CPU load"), ("stack", "Stack peak"),
                  ("loop", "Longest loop pass"), ("uart", "UART errors"),
-                 ("log", "Log warn / err"), ("late", "TIM6 late ticks")]
+                 ("log", "Log warn / err"), ("late", "TIM6 late ticks"),
+                 ("vdda", "Supply VDDA")]
         self.tiles: dict[str, Tile] = {}
         for i, (key, title) in enumerate(names):
             t = Tile(tiles, title)
@@ -200,8 +201,8 @@ class Dashboard:
         charts = tk.Frame(self.root, bg=BG, padx=10)
         charts.pack(fill="both", expand=True)
         self.c_cpu = StripChart(charts, "CPU load (measured)", "%", ACCENT, lo=0, hi=100)
-        self.c_temp = StripChart(charts, "Temperature", "C", WARN, threshold=35.0,
-                                 simulated=True, fmt="{:.2f}", min_span=4.0)
+        self.c_temp = StripChart(charts, "Die temperature (measured)", "C", WARN, threshold=50.0,
+                                 fmt="{:.2f}", min_span=4.0)
         self.c_press = StripChart(charts, "Pressure", "hPa", OK, simulated=True, fmt="{:.2f}",
                                   min_span=4.0)
         self.c_vib = StripChart(charts, "Vibration RMS", "mg", SIM, lo=0, threshold=200,
@@ -413,7 +414,10 @@ class Dashboard:
         self.tiles["late"].set(str(t.tim6_late), WARN if t.tim6_late else FG)
 
         self.c_cpu.push(t.cpu_load)
-        self.c_temp.push(t.sim_temp_c)
+        self.c_temp.push(t.temp_c)
+        if t.vdda_mv is not None:
+            self.tiles["vdda"].set(f"{t.vdda_mv / 1000:.3f} V",
+                                   WARN if not 3000 <= t.vdda_mv <= 3600 else FG)
         self.c_press.push(t.sim_pressure_hpa)
         self.c_vib.push(t.sim_vib_mg)
 

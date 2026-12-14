@@ -17,6 +17,7 @@
 #include "console.h"
 #include "crc.h"
 #include "ringbuf.h"
+#include "simsensor.h"
 
 static uint32_t s_checks;
 static uint32_t s_failures;
@@ -249,6 +250,18 @@ static void test_crc(void)
 
 /* Argument checks of the Module 5 commands. Only commands that are
    rejected or read-only, so running the self-test changes nothing. */
+/* On-chip ADC: values in the range a working board can produce. Reads
+   the cached measurement, so it never touches the ADC itself (the sensor
+   task owns it in the FreeRTOS build). */
+static void test_adc_plausible(void)
+{
+    sim_values_t v;
+    sim_get(&v);
+    CHECK(v.vdda_mv >= 2700U && v.vdda_mv <= 3600U);     /* Nucleo LDO: 3.3 V */
+    int32_t t = v.temp_injected ? v.temp_cc - 2000 : v.temp_cc;
+    CHECK(t > 0 && t < 8500);                            /* 0..85 C die */
+}
+
 static void test_diag_commands(void)
 {
     cli_output_t prev = cli_set_output(capture);
@@ -322,6 +335,7 @@ uint32_t selftest_run(void)
     test_parse_numbers();
     test_dispatcher();
     test_crc();
+    test_adc_plausible();
     test_diag_commands();
 
     console_printf("selftest (ringbuf, cli, crc, diag): %lu checks, %lu failed -> %s\r\n",

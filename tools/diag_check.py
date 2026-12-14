@@ -76,6 +76,13 @@ def main() -> int:
         s2 = re.search(r"\((\d+) s\)", u2)
         check("system uptime advances", bool(s1 and s2 and int(s2.group(1)) > int(s1.group(1))))
 
+        # On-chip ADC (die temperature, VDDA)
+        out = cmd(port, "sim status")
+        m = re.search(r"temperature\s+(-?[\d.]+) C die.*\n\s+vdda\s+(\d+) mV", out)
+        check("adc die temp + vdda plausible",
+              bool(m) and 10 < float(m.group(1)) < 85 and 3000 <= int(m.group(2)) <= 3600,
+              f"{m.group(1)} C, {m.group(2)} mV" if m else out[:60])
+
         # Command names from the project specification
         check("spec: memory status", "MPU no-access" in cmd(port, "memory status"))
         check("spec: system statistics", "CPU load" in cmd(port, "system statistics"))

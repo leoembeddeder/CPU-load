@@ -160,6 +160,20 @@ All rows run by `tools/diag_check.py COM3` (39/39) unless noted.
 | 2026-12-13 | Mermaid diagrams in architecture.md | render without errors | PASS | all 12 rendered with mermaid 11 |
 | 2026-12-13 | register values in registers.md | match the board | PASS | TIM6 PSC 13 / ARR 64284, BRR 391 (115089 baud), clocks from `system clocks` |
 
+## Module 9: on-chip measurements (v1.1.0)
+
+| Date | Test | Expected | Result | Notes |
+|---|---|---|---|---|
+| 2026-12-14 | `sim status` die temperature, VDDA | plausible, updating | PASS | 32.6–33.4 °C, 3.318–3.321 V |
+| 2026-12-14 | Temperature resolution | sub-LSB | 0.32 °C -> ~0.02 °C | first version rounded the 16-sample mean to a whole LSB; now uses the sums |
+| 2026-12-14 | `sim inject temp` | alarm + event | PASS | 52.80 °C, `die_temp_high` logged; +12 °C no longer reached the 50 °C alarm, changed to +20 °C |
+| 2026-12-14 | `telemetry once` | 17 fields, checksum ok | PASS | `...,3278,101339,35,3319*67`; host test added with this line |
+| 2026-12-14 | diag_check, bare-metal and FreeRTOS | all pass | PASS | 45/45 each (new: adc plausible) |
+| 2026-12-14 | `debug selftest`, both builds | all pass | PASS | 143/143 |
+| 2026-12-14 | FreeRTOS TIM6 -> sensor queue with ADC in the sensor task | no drops | PASS | 2069 samples, 0 dropped, max 1/16 waiting, max latency 257 µs |
+| 2026-12-14 | serial stress, both builds | unchanged | PASS | poll 0/6, irq 6/6, dma 6/6 |
+| 2026-12-14 | host unit tests | pass | PASS | 20 tests; fw 1.0 records still parse |
+
 ## Issues found
 
 | # | Symptom | Root cause | Fix | Commit |

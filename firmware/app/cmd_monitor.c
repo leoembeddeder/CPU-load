@@ -64,9 +64,13 @@ static cli_status_t sim_status(int argc, char *argv[])
     sim_values_t v;
     sim_get(&v);
     int32_t t = v.temp_cc;
-    cli_puts("SIMULATED values (no sensors fitted, generated in firmware):\r\n");
-    cli_printf("  temperature  %s%ld.%02ld C%s\r\n", (t < 0) ? "-" : "",
-               labs(t) / 100L, labs(t) % 100L, v.temp_alarm ? "  ALARM" : "");
+    cli_puts("MEASURED on chip (ADC1, factory calibration):\r\n");
+    cli_printf("  temperature  %s%ld.%02ld C die%s%s\r\n", (t < 0) ? "-" : "",
+               labs(t) / 100L, labs(t) % 100L,
+               v.temp_injected ? " (+20 C injected)" : "",
+               v.temp_alarm ? "  ALARM" : "");
+    cli_printf("  vdda         %lu mV\r\n", (unsigned long)v.vdda_mv);
+    cli_puts("SIMULATED (no sensors fitted, generated in firmware):\r\n");
     cli_printf("  pressure     %lu Pa\r\n", (unsigned long)v.pressure_pa);
     cli_printf("  vibration    %lu mg RMS (%lu samples/s from TIM6)%s\r\n",
                (unsigned long)v.vib_rms_mg, (unsigned long)v.vib_samples,
@@ -97,7 +101,7 @@ static const cli_cmd_t k_cmds[] = {
     { "telemetry stop",   "",            "stop the stream",                     0U, 0U, tlm_stop },
     { "telemetry once",   "",            "print one $TLM line now",             0U, 0U, tlm_once },
     { "telemetry status", "",            "stream state",                        0U, 0U, tlm_status },
-    { "sim status",       "",            "simulated sensor values",             0U, 0U, sim_status },
+    { "sim status",       "",            "measured and simulated sensor values",             0U, 0U, sim_status },
     { "sim inject",       "<temp|vib>",  "inject a simulated fault",            1U, 1U, sim_inject_cmd },
 };
 

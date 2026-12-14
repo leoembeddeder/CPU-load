@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "adc.h"
 #include "critical.h"
 #include "eventlog.h"
 #include "tim.h"
@@ -11,10 +12,10 @@
 #define VIB_PERIOD_US   100000U     /* 1 / 10 Hz */
 #define VIB_AMP_MG      50.0f
 #define VIB_NOISE_MG    8.0f
-#define TEMP_PERIOD_S   120.0f
 #define PRESS_PERIOD_S  300.0f
 #define WINDOW_MS       1000U
 #define SLOW_PERIOD_MS  100U
+#define ADC_PERIOD_MS   500U
 
 const char *const sim_inject_names[SIM_INJECT_COUNT] = { "temp", "vib" };
 
@@ -24,7 +25,7 @@ static volatile uint32_t s_vib_n;
 static volatile float    s_vib_gain = 1.0f;
 
 static uint32_t s_rng = 0x12345678UL;
-static uint32_t s_window_start, s_slow_last;
+static uint32_t s_window_start, s_slow_last, s_adc_last;
 static uint32_t s_inject_until;
 static int      s_inject = -1;
 
@@ -73,6 +74,8 @@ static void vib_sample(void)
 void sim_init(void)
 {
     tim6_set_callback(vib_sample);
+    adc_init();
+    adc_measure(&s_val.temp_cc, &s_val.vdda_mv);
 }
 
 void sim_inject(sim_inject_t what, uint32_t now_ms)
@@ -91,15 +94,22 @@ void sim_poll(uint32_t now_ms)
 
     if ((now_ms - s_slow_last) >= SLOW_PERIOD_MS) {
         s_slow_last = now_ms;
-        float tt = (float)(now_ms % (uint32_t)(TEMP_PERIOD_S * 1000.0f)) * 1e-3f;
         float tp = (float)(now_ms % (uint32_t)(PRESS_PERIOD_S * 1000.0f)) * 1e-3f;
-        float temp = 25.0f + 3.0f * sinf(TWO_PI * tt / TEMP_PERIOD_S) + noise(&s_rng, 0.05f);
-        if (s_inject == SIM_INJECT_TEMP) {
-            temp += 12.0f;
-        }
         float press = 101325.0f + 150.0f * sinf(TWO_PI * tp / PRESS_PERIOD_S) + noise(&s_rng, 10.0f);
-        s_val.temp_cc     = (int32_t)lroundf(temp * 100.0f);
         s_val.pressure_pa = (uint32_t)lroundf(press);
+    }
+
+    if ((now_ms - s_adc_last) >= ADC_PERIOD_MS) {
+        s_adc_last = now_ms;
+        int32_t t;
+        uint32_t mv;
+        adc_measure(&t, &mv);                   /* 32 conversions, ~0.7 ms */
+        s_val.temp_injected = (s_inject == SIM_INJECT_TEMP);
+        if (s_val.temp_injected) {
+            t += 2000;
+        }
+        s_val.temp_cc = t;
+        s_val.vdda_mv = mv;
     }
 
     if ((now_ms - s_window_start) >= WINDOW_MS) {
@@ -115,9 +125,9 @@ void sim_poll(uint32_t now_ms)
     }
 
     /* Alarms log once on entry, re-arm when the value is back to normal. */
-    bool t_alarm = s_val.temp_cc >= SIM_TEMP_ALARM_CC;
+    bool t_alarm = s_val.temp_cc >= DIE_TEMP_ALARM_CC;
     if (t_alarm && !s_val.temp_alarm) {
-        eventlog_add(EV_SIM_TEMP_HIGH, (uint32_t)s_val.temp_cc);
+        eventlog_add(EV_DIE_TEMP_HIGH, (uint32_t)s_val.temp_cc);
     }
     s_val.temp_alarm = t_alarm;
 

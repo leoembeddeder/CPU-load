@@ -25,6 +25,7 @@ Live values can be checked on the board with `system clocks`, `timer status`,
 10. [MPU](#10-mpu)
 11. [Fault configuration (SCB)](#11-fault-configuration-scb)
 12. [DWT cycle counter and FPU](#12-dwt-cycle-counter-and-fpu)
+13. [ADC1](#13-adc1)
 
 ---
 
@@ -68,6 +69,7 @@ Other RCC registers:
 | `RCC_AHB1ENR` | `DMA1EN` | `board_vcp_init()` | console DMA |
 | `RCC_AHB1ENR` | `CRCEN` | `crc32_begin()` | CRC unit for the saved log |
 | `RCC_APB1ENR` | `USART2EN`, `TIM2EN`, `TIM6EN` | board / tim drivers | console UART and timers |
+| `RCC_APB2ENR` | `ADC1EN` | `adc_init()` | on-chip temperature and VREFINT |
 | `RCC_CSR` | read, then `RMVF` = 1 | `rcc_reset_flags_read_and_clear()` | reset cause shown in the banner, then cleared for the next reset |
 
 `gpio_clock_enable()` reads `RCC_AHB1ENR` back after setting the bit.
@@ -323,3 +325,25 @@ read (write-1-to-clear).
 
 `perf` uses `CYCCNT` for command timing, `perf bench` and the CPU-load
 idle measurement. The FreeRTOS `rtos bench` command uses it as well.
+
+## 13. ADC1
+
+Source: `drivers/adc.c`. Only the internal channels are used; no pin is
+configured as analog. Details and calibration formulas are in
+[10-onchip-sensors.md](10-onchip-sensors.md).
+
+| Register | Value | Meaning |
+|---|---|---|
+| `ADC_CCR.ADCPRE` | 01 (/4) | PCLK2 90 MHz / 4 = 22.5 MHz ADC clock (max 36 MHz) |
+| `ADC_CCR.TSVREFE` | 1 | power the temperature sensor (ch 18) and VREFINT (ch 17) |
+| `ADC_CCR.VBATE` | 0 | VBAT shares ch 18 and would take priority over the sensor |
+| `ADC1_CR1` | 0 | 12-bit, no scan, no interrupts |
+| `ADC1_CR2` | `ADON` only | single conversion, software start, right aligned |
+| `ADC1_SQR1.L` | 0 | one conversion per start |
+| `ADC1_SMPR1` | SMP17 = 7, SMP18 = 7 | 480 cycles = 21.3 µs sampling (sensor needs ≥ 10 µs) |
+| `ADC1_SQR3.SQ1` | 17 or 18 | channel for the next conversions |
+| `ADC1_CR2.SWSTART` | 1 per sample | start; wait for `SR.EOC`, read `DR` (clears `EOC`) |
+
+After `ADON` the driver waits about 20 µs, which covers the ADC
+stabilisation time (3 µs) and the sensor start-up time (10 µs) before the
+first sample.

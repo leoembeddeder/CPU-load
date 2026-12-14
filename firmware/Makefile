@@ -30,6 +30,7 @@ SRCS := \
 	drivers/tim.c \
 	drivers/flash.c \
 	drivers/crc.c \
+	drivers/adc.c \
 	drivers/mpu.c \
 	drivers/ili948x.c \
 	bsp/board.c \
