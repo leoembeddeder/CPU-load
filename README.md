@@ -4,6 +4,30 @@ Register-level firmware for the **STM32F446RE (Nucleo-F446RE)** that turns the
 board into a small embedded controller. A PC can query, control and diagnose
 it over the ST-LINK virtual COM port.
 
+## Why this exists
+
+When firmware crashes or hangs in the field, there is no debugger attached.
+This project makes the board explain what went wrong after it restarts:
+
+```
+Reset cause: independent watchdog (RCC_CSR flags 0x24000000)
+Boot #16, RAM log kept from previous run
+Watchdog reset: no check-in from io console telemetry display (suspect: io)
+```
+
+It is a learning and reference project for one board, not a product. It may
+be useful if you are learning the STM32 without HAL, or want to borrow one
+part:
+
+- [a fault handler](docs/06-memory-performance.md) whose report (registers,
+  decoded cause, call stack) survives the reset
+- [a watchdog](docs/11-watchdog.md) that names the stuck job or task
+- [an MPU stack guard](docs/08-freertos.md) for each FreeRTOS task
+- [the same drivers with and without FreeRTOS](docs/08-freertos.md), with
+  measurements of both
+
+## Features
+
 - Bare-metal C, CMSIS headers only (no HAL)
 - Custom startup code and linker script
 - UART console with a command interface
@@ -12,8 +36,9 @@ it over the ST-LINK virtual COM port.
 - Python host application for monitoring
 - Optional 3.5" ILI9488/ILI9486 TFT shield: live diagnostics on the board itself
 
-The only hardware needed is the Nucleo board and a USB cable. Any "sensor"
-data shown later is generated in firmware and labelled as simulated.
+The only hardware needed is the Nucleo board and a USB cable. Die temperature
+and supply voltage are measured on the chip. Pressure and vibration are
+generated in firmware and labelled as simulated.
 
 ## Status
 
@@ -58,6 +83,10 @@ docs/         module notes, register tables, build guide, test log
 ```
 
 ## Quick start
+
+**Without a toolchain:** download a `.bin` from the
+[latest release](https://github.com/sailgadpayle04/stm32-diagnostic-manager/releases/latest)
+and write it to address 0x08000000 with STM32CubeProgrammer.
 
 **STM32CubeIDE:** *File > Import > Existing Projects into Workspace*, select
 `firmware/` (don't copy it into the workspace), build, then *Debug As > STM32
@@ -124,3 +153,10 @@ The screenshot predates v1.1.
 - [Test log](docs/test-log.md)
 - [Bugs found during development: symptom, cause and fix](docs/test-log.md#issues-found)
   ([GitHub issues](https://github.com/sailgadpayle04/stm32-diagnostic-manager/issues?q=is%3Aissue))
+
+## Licence
+
+[MIT](LICENSE). Third-party code keeps its own licence:
+[CMSIS core](firmware/cmsis/core/LICENSE.txt) and
+[STM32F4 device headers](firmware/cmsis/device/LICENSE.md) (Apache-2.0), and
+the [FreeRTOS kernel](firmware/rtos/FreeRTOS-Kernel/LICENSE.md) (MIT).
