@@ -26,6 +26,7 @@ Live values can be checked on the board with `system clocks`, `timer status`,
 11. [Fault configuration (SCB)](#11-fault-configuration-scb)
 12. [DWT cycle counter and FPU](#12-dwt-cycle-counter-and-fpu)
 13. [ADC1](#13-adc1)
+14. [IWDG](#14-iwdg)
 
 ---
 
@@ -347,3 +348,20 @@ configured as analog. Details and calibration formulas are in
 After `ADON` the driver waits about 20 µs, which covers the ADC
 stabilisation time (3 µs) and the sensor start-up time (10 µs) before the
 first sample.
+
+## 14. IWDG
+
+Source: `drivers/iwdg.c`. How it is fed is in [11-watchdog.md](11-watchdog.md).
+
+| Register | Value | Meaning |
+|---|---|---|
+| `DBGMCU_APB1_FZ` | `DBG_IWDG_STOP` | freeze the counter while a debugger halts the core |
+| `IWDG_KR` | 0xCCCC | start; also switches the LSI on. Only a reset stops it |
+| `IWDG_KR` | 0x5555 | unlock `PR` and `RLR` |
+| `IWDG_PR` | 4 (/64) | 32 kHz LSI / 64 = 500 Hz |
+| `IWDG_RLR` | 1999 | 2000 / 500 Hz = 4 s nominal |
+| `IWDG_SR` | wait for 0 | `PVU` and `RVU`: new values have reached the LSI clock domain |
+| `IWDG_KR` | 0xAAAA | reload |
+
+After a watchdog reset `RCC_CSR.IWDGRSTF` is set; the banner shows it as
+the reset cause.

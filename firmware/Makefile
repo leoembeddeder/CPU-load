@@ -31,6 +31,7 @@ SRCS := \
 	drivers/flash.c \
 	drivers/crc.c \
 	drivers/adc.c \
+	drivers/iwdg.c \
 	drivers/mpu.c \
 	drivers/ili948x.c \
 	bsp/board.c \
@@ -45,6 +46,7 @@ SRCS := \
 	services/memstat.c \
 	services/perf.c \
 	services/simsensor.c \
+	services/watchdog.c \
 	app/console.c \
 	app/led_ctrl.c \
 	app/cmd_board.c \
@@ -59,6 +61,7 @@ SRCS := \
 	app/cmd_perf.c \
 	app/cmd_monitor.c \
 	app/cmd_lcd.c \
+	app/cmd_watchdog.c \
 	app/gfx.c \
 	app/lcd_dash.c \
 	app/telemetry.c \

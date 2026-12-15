@@ -299,6 +299,7 @@ static void test_diag_commands(void)
     CHECK(strstr(s_cap, "08000000: 20020000") != NULL);             /* initial MSP */
     CHECK(run_captured("fault test stack now") == CLI_ERR_ARGC);
     CHECK(run_captured("telemetry start 50") == CLI_ERR_ARG);
+    CHECK(run_captured("watchdog test nobody") == CLI_ERR_ARG);
     CHECK(run_captured("sim inject fire") == CLI_ERR_ARG);
     CHECK(run_captured("telemetry once") == CLI_OK);
     CHECK(strncmp(s_cap, "$TLM,1,", 7U) == 0);

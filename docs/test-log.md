@@ -174,10 +174,25 @@ All rows run by `tools/diag_check.py COM3` (39/39) unless noted.
 | 2026-12-14 | serial stress, both builds | unchanged | PASS | poll 0/6, irq 6/6, dma 6/6 |
 | 2026-12-14 | host unit tests | pass | PASS | 20 tests; fw 1.0 records still parse |
 
+## Module 10: watchdog (v1.2.0)
+
+| Date | Test | Expected | Result | Notes |
+|---|---|---|---|---|
+| 2026-12-15 | diag_check, FreeRTOS, first run | all pass | 51/52 | hanging `sensor` blamed `monitor`, issue #10 |
+| 2026-12-15 | FreeRTOS: hang each task, 5 rounds at random moments | right task named | PASS | 30/30 after the fix |
+| 2026-12-15 | Bare-metal: hang each stage, 3 rounds | right stage named | PASS | 18/18 |
+| 2026-12-15 | Time from command to reset report | about 4 s | PASS | 4.0-4.1 s |
+| 2026-12-15 | Heavy legitimate load, both builds | no reset | PASS | loopdelay 1000 for 15 s, txtest 4096, 2x `log save`, `perf bench`, poll mode |
+| 2026-12-15 | diag_check, both builds | all pass | PASS | 52/52 (7 new checks) |
+| 2026-12-15 | `debug selftest`, both builds | all pass | PASS | 144/144 |
+| 2026-12-15 | serial stress, both builds | unchanged | PASS | poll 0/6, irq 6/6, dma 6/6 |
+| 2026-12-15 | host unit tests, CubeIDE clean build | pass, 0 warnings | PASS | 20 tests |
+
 ## Issues found
 
 | # | Symptom | Root cause | Fix | Commit |
 |---|---|---|---|---|
+| 10 | Watchdog report named `monitor` although `sensor` hung (FreeRTOS) | The stuck job was derived from the check-ins since the last reload; a task that checks in right after a reload and then hangs counts as healthy | Store the time of each check-in and compare them after the reset | Module 10 |
 | 9 | `diag_check` "cpu load busy (poll)" failed once (no reply parsed) | In poll mode the UART is read once per loop pass; a TFT chart frame (up to 32 ms) is longer than the script's 10 ms character gap, so a command byte was overrun. Expected behaviour of polled RX | The check retries the command up to 3 times in poll mode | 1.0.0 |
 | 8 | `diag_check` GPIO tests failed once the TFT was fitted | The test toggled and floated PB0, which is the shield's LCD_CS | Reserve all 13 TFT pins in `gpio`; test on PC8 instead | TFT |
 | 7 | Fault event / console line showed PC 0xA5A5A5A5 after a task stack overflow | Stale RAM (FreeRTOS stack fill) stored as registers when the frame was not stacked; same bug logged 0 by chance on bare-metal | Zero the registers whenever FRAME_LOST is set | Module 8 |

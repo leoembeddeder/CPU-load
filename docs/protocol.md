@@ -141,7 +141,7 @@ arrived with no checksum errors and no sequence gaps.
 
 ## 5. Command reference
 
-Output of `help`, shortened (firmware 1.0.0):
+Output of `help`, shortened (firmware 1.2.0):
 
 ```
 help [command]                 list commands, or the ones starting with [command]
@@ -174,6 +174,8 @@ sim inject <temp|vib>          inject a simulated fault
 lcd status | dash | init | test
 lcd rot <0-3>                  rotation (0/2 landscape, 1/3 portrait)
 lcd invert <0|1>               colour inversion off/on
+watchdog status
+watchdog test <job>            hang one job on purpose (resets the board)
 rtos tasks | stats | reset | bench        (FreeRTOS build only)
 ```
 

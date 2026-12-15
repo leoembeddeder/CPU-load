@@ -56,10 +56,10 @@ how the PC tells them apart.
 flowchart TB
     L6["<b>PC application layer</b> · host/stm32mon, tools/<br/>link.py: framing, checksums, command/reply matching<br/>Tk dashboard, CSV recorder, test scripts"]
     L5["<b>RTOS layer</b> · rtos/ (FreeRTOS build only)<br/>6 tasks: sensor, monitor, io, console, telemetry, display<br/>queue ISR → sensor · mutexes: console, LCD · notification UART ISR → console<br/>per-task MPU stack guard · run-time stats"]
-    L2["<b>Command processing layer</b> · cli/, app/cmd_*.c<br/>console.c: line editor, history<br/>cli.c: tokenizer → table lookup → arg-count check<br/>cli_args.c: number / pin / keyword validation<br/>cmd_*.c: 12 command tables (+1 in the FreeRTOS build)"]
-    L3["<b>Firmware services layer</b> · services/, app/<br/>sysinfo, uptime · eventlog (RAM + flash) · fault capture and report<br/>memstat: stack paint, heap, MPU guard · perf: CPU load, timing, benchmarks<br/>monitor: thresholds → events · simsensor: die temp + VDDA via ADC, pressure + vibration [SIMULATED] · telemetry · lcd_dash"]
+    L2["<b>Command processing layer</b> · cli/, app/cmd_*.c<br/>console.c: line editor, history<br/>cli.c: tokenizer → table lookup → arg-count check<br/>cli_args.c: number / pin / keyword validation<br/>cmd_*.c: 13 command tables (+1 in the FreeRTOS build)"]
+    L3["<b>Firmware services layer</b> · services/, app/<br/>sysinfo, uptime · eventlog (RAM + flash) · fault capture and report<br/>memstat: stack paint, heap, MPU guard · perf: CPU load, timing, benchmarks<br/>monitor: thresholds → events · watchdog: job supervision · simsensor: die temp + VDDA via ADC, pressure + vibration [SIMULATED] · telemetry · lcd_dash"]
     L1["<b>Communication layer</b> · comm/<br/>serial.c: poll / IRQ / DMA transport<br/>ringbuf.c: lock-free SPSC rings, RX 512 B, TX 1024 B<br/>protocol: ERR lines, $TLM records with XOR checksum"]
-    L4["<b>Hardware interface layer</b> · drivers/, bsp/, startup/<br/>rcc · gpio · uart · dma · nvic · systick · tim (TIM2, TIM6) · adc<br/>flash · crc · mpu · dwt · ili948x (TFT)<br/>board.c: pin map · startup.c: vector table, Reset_Handler"]
+    L4["<b>Hardware interface layer</b> · drivers/, bsp/, startup/<br/>rcc · gpio · uart · dma · nvic · systick · tim (TIM2, TIM6) · adc · iwdg<br/>flash · crc · mpu · dwt · ili948x (TFT)<br/>board.c: pin map · startup.c: vector table, Reset_Handler"]
     HW[("STM32F446RE peripherals<br/>CMSIS register definitions")]
 
     L6 <-.->|"serial link"| L1
@@ -102,7 +102,7 @@ flowchart TD
     I --> J["NVIC PRIGROUP 3, SysTick 1 kHz,<br/>LED/button, USART2 + DMA, TIM2, DWT,<br/>TIM6 100 Hz"]
     J --> K["register command tables"]
     K --> L["log boot + reset cause events"]
-    L --> M["banner, display init,<br/>previous fault report if any"]
+    L --> M["banner, display init,<br/>previous fault or watchdog report if any,<br/>start the watchdog"]
     M --> N{"build"}
     N -->|bare-metal| O["main loop (section 4)"]
     N -->|FreeRTOS| P["create mutexes, queue, 6 tasks<br/>vTaskStartScheduler (section 10)"]
@@ -113,11 +113,11 @@ flowchart TD
 ```mermaid
 flowchart TD
     S([loop pass]) --> A["perf_loop_begin: DWT timestamp"]
-    A --> B["button debounce<br/>press → next blink preset + event"]
-    B --> C["LED blink state machine"]
-    C --> D["sim_poll: die temp + VDDA (ADC, 500 ms),<br/>[SIMULATED] pressure, vibration RMS"]
+    A --> D["sim_poll: die temp + VDDA (ADC, 500 ms),<br/>[SIMULATED] pressure, vibration RMS"]
     D --> E["monitor_poll: thresholds,<br/>UART errors, stack, TIM6 late ticks<br/>→ alarm events"]
-    E --> F{"console_poll_line:<br/>complete line?"}
+    E --> B["button debounce<br/>press → next blink preset + event"]
+    B --> C["LED blink state machine"]
+    C --> F{"console_poll_line:<br/>complete line?"}
     F -->|yes| G["cli_execute(line)<br/>timed by perf_cmd_begin/end"] --> H["print prompt"]
     F -->|no| I
     H --> I["telemetry_poll: $TLM record due?"]
@@ -130,6 +130,8 @@ flowchart TD
     M -->|yes| S
     N --> S
 ```
+
+Each stage ends with a watchdog check-in (see [11-watchdog.md](11-watchdog.md)).
 
 CPU load is measured from the time spent outside WFI. In poll mode the loop
 can't sleep, because a byte arriving while it sleeps would be lost, so the

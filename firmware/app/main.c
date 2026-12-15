@@ -30,6 +30,7 @@
 #include "telemetry.h"
 #include "tim.h"
 #include "version.h"
+#include "watchdog.h"
 
 #define CONSOLE_BAUD    115200UL
 #define PROMPT          "STM32> "
@@ -73,6 +74,7 @@ int main(void)
     bool cold = sysinfo_init(reset_flags, clock_status);
     fault_init(cold);
     eventlog_init(cold);
+    watchdog_init(cold, reset_flags);
 
     nvic_set_priority_grouping();           /* before any IRQ is enabled */
     systick_init(rcc_get_hclk(), 1000U);
@@ -96,6 +98,7 @@ int main(void)
     cmd_perf_register();
     cmd_monitor_register();
     cmd_lcd_register();
+    cmd_watchdog_register();
 
     eventlog_add(EV_BOOT, sysinfo_boot_count());
     eventlog_add(EV_RESET_CAUSE, reset_flags);
@@ -107,12 +110,22 @@ int main(void)
     console_printf("Display: %s\r\n", lcd_dash_init() ? "ILI948x found, dashboard on"
                                                        : "none found");
     (void)fault_boot_report(console_puts);
+    if (watchdog_caused_reset()) {
+        watchdog_print_last(console_puts);
+    }
     monitor_init(systick_millis());
     console_puts(PROMPT);
+    watchdog_start();
 
     for (;;) {
         perf_loop_begin();
         uint32_t now = systick_millis();
+
+        /* Same order as watchdog_job_t, see watchdog.h. */
+        sim_poll(now);
+        watchdog_checkin(WD_SENSOR);
+        monitor_poll(now);
+        watchdog_checkin(WD_MONITOR);
 
         board_button_poll(now);
         if (board_button_take_press()) {
@@ -121,8 +134,7 @@ int main(void)
             console_printf("\r\n[B1] blink period %lu ms\r\n" PROMPT, (unsigned long)period);
         }
         led_ctrl_poll(now);
-        sim_poll(now);
-        monitor_poll(now);
+        watchdog_checkin(WD_IO);
 
         const char *line;
         if (console_poll_line(&line)) {
@@ -131,9 +143,12 @@ int main(void)
             perf_cmd_end(line);
             console_puts(PROMPT);
         }
+        watchdog_checkin(WD_CONSOLE);
 
         telemetry_poll(now, PROMPT);
+        watchdog_checkin(WD_TELEMETRY);
         lcd_dash_poll(now);
+        watchdog_checkin(WD_DISPLAY);
 
         uint32_t delay = cmd_debug_loop_delay_ms();
         if (delay != 0U) {

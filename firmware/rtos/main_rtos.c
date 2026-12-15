@@ -39,6 +39,7 @@
 #include "tim.h"
 #include "uart.h"
 #include "version.h"
+#include "watchdog.h"
 
 #define CONSOLE_BAUD    115200UL
 #define PROMPT          "STM32> "
@@ -333,6 +334,7 @@ static void sensor_task(void *arg)
             sim_vib_accumulate(msg.mg);
         }
         sim_poll(systick_millis());
+        watchdog_checkin(WD_SENSOR);
     }
 }
 
@@ -344,6 +346,7 @@ static void monitor_task(void *arg)
         vTaskDelayUntil(&wake, pdMS_TO_TICKS(100));
         perf_window_poll();
         monitor_poll(systick_millis());         /* acts every 500 ms */
+        watchdog_checkin(WD_MONITOR);
     }
 }
 
@@ -363,6 +366,7 @@ static void io_task(void *arg)
             console_unlock();
         }
         led_ctrl_poll(now);
+        watchdog_checkin(WD_IO);
     }
 }
 
@@ -386,6 +390,7 @@ static void console_task(void *arg)
             systick_delay_ms(delay);            /* simulated busy work */
         }
         perf_loop_end();
+        watchdog_checkin(WD_CONSOLE);
 
         if (serial_get_mode() == SERIAL_MODE_POLL) {
             /* Nothing raises an interrupt for input: keep polling, which
@@ -419,6 +424,7 @@ static void display_task(void *arg)
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(50));
         lcd_dash_poll(systick_millis());        /* draws every 500 ms */
+        watchdog_checkin(WD_DISPLAY);
     }
 }
 
@@ -432,6 +438,7 @@ static void telemetry_task(void *arg)
             telemetry_poll(systick_millis(), PROMPT);
             console_unlock();
         }
+        watchdog_checkin(WD_TELEMETRY);
     }
 }
 
@@ -477,6 +484,7 @@ int main(void)
     bool cold = sysinfo_init(reset_flags, clock_status);
     fault_init(cold);
     eventlog_init(cold);
+    watchdog_init(cold, reset_flags);
 
     nvic_set_priority_grouping();
     systick_init(rcc_get_hclk(), 1000U);
@@ -500,6 +508,7 @@ int main(void)
     cmd_perf_register();
     cmd_monitor_register();
     cmd_lcd_register();
+    cmd_watchdog_register();
     cmd_rtos_register();
 
     eventlog_add(EV_BOOT, sysinfo_boot_count());
@@ -516,9 +525,13 @@ int main(void)
     console_printf("Display: %s\r\n", lcd_dash_init() ? "ILI948x found, dashboard on"
                                                        : "none found");
     (void)fault_boot_report(console_puts);
+    if (watchdog_caused_reset()) {
+        watchdog_print_last(console_puts);
+    }
     monitor_init(systick_millis());
     console_puts(PROMPT);
     serial_flush();
+    watchdog_start();
 
     rtos_reset_stats();
     s_console_mutex = xSemaphoreCreateMutex();

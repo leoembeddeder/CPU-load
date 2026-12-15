@@ -196,6 +196,19 @@ def main() -> int:
             check("faults counted", bool(m) and int(m.group(1)) >= len(FAULTS),
                   m.group(0) if m else "")
 
+            # Hangs: each job in turn must be named as the suspect
+            for job in ("sensor", "monitor", "io", "console", "telemetry", "display"):
+                port.write(f"watchdog test {job}\r".encode())
+                out, t0 = "", time.monotonic()
+                while "(suspect:" not in out and time.monotonic() - t0 < 12.0:
+                    out += port.read(4096).decode("ascii", "replace")
+                took = time.monotonic() - t0
+                out += read_quiet(port, quiet_s=1.5, max_s=8.0)
+                check(f"watchdog test {job}",
+                      "independent watchdog" in out and f"(suspect: {job})" in out,
+                      f"reset and report after {took:.1f} s")
+            check("watchdog events logged", cmd(port, "log read 64").count(" watchdog ") >= 6)
+
         out = cmd(port, "debug selftest", quiet_s=1.0)
         m = re.search(r"(\d+) checks, (\d+) failed", out)
         check("selftest", bool(m) and m.group(2) == "0", m.group(0) if m else "")

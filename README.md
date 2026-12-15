@@ -30,6 +30,7 @@ data shown later is generated in firmware and labelled as simulated.
 | 8 | FreeRTOS build: tasks, queue, mutex, ISR notifications, per-task MPU stack guard, bare-metal comparison | verified on hardware |
 | 1.0 | Command names from the spec (`memory status`, `task list`, `system statistics`), architecture diagram and flowcharts, register reference | verified on hardware |
 | 9 | On-chip ADC: measured die temperature and VDDA replace the simulated temperature | verified on hardware |
+| 10 | Independent watchdog: all jobs/tasks supervised, the stuck one is named after the reset | verified on hardware |
 
 ## Layout
 
@@ -40,7 +41,8 @@ firmware/
   cli/        command engine: tokenizer, dispatcher, argument validation
   comm/       communication layer: ring buffer, serial (poll/irq/dma)
   drivers/    register-level drivers: rcc, gpio, systick, uart, nvic, dma,
-              tim, flash, crc, adc, mpu, dwt, ili948x (TFT)
+              tim, flash, crc, adc, mpu, dwt, iwdg,
+              ili948x (TFT)
   services/   sysinfo, event log, health monitor, fault capture,
               memory statistics, performance monitoring
   rtos/       FreeRTOS build: tasks, rtos commands, FreeRTOSConfig.h,
@@ -115,6 +117,7 @@ The screenshot predates v1.1.
 - [Module 8: FreeRTOS version and performance comparison](docs/08-freertos.md)
 - [TFT dashboard (ILI9488/9486 shield)](docs/09-tft-display.md)
 - [Module 9: on-chip measurements (die temperature, VDDA)](docs/10-onchip-sensors.md)
+- [Module 10: watchdog supervision](docs/11-watchdog.md)
 - [System architecture and flowcharts](docs/architecture.md)
 - [Register configuration reference](docs/registers.md)
 - [Communication protocol](docs/protocol.md)

@@ -53,6 +53,7 @@ typedef enum {
     EV_RTOS_STACK_OVF,      /* value: first 4 chars of the task name */
     EV_RTOS_ALLOC_FAIL,     /* value: free heap bytes */
     EV_RTOS_ASSERT,         /* value: source line of the failed configASSERT */
+    EV_WATCHDOG,            /* value: missing check-ins, bit = watchdog_job_t */
     EV_COUNT
 } ev_code_t;
 

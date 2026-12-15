@@ -69,6 +69,7 @@ static const ev_desc_t k_desc[EV_COUNT] = {
     [EV_RTOS_STACK_OVF]  = { "task_stack_ovf", "rtos", EV_LVL_ERROR },
     [EV_RTOS_ALLOC_FAIL] = { "rtos_alloc_fail", "rtos", EV_LVL_ERROR },
     [EV_RTOS_ASSERT]     = { "rtos_assert",   "rtos",   EV_LVL_ERROR },
+    [EV_WATCHDOG]        = { "watchdog",      "system", EV_LVL_ERROR },
 };
 
 static bool ram_log_valid(void)

@@ -79,10 +79,10 @@ static cli_status_t task_list_bare(int argc, char *argv[])
     perf_get(&s);
 
     cli_puts("Bare-metal build: no RTOS tasks. The main loop calls these jobs in order:\r\n"
+             "  sim        die temperature, VDDA; pressure, vibration [SIMULATED]\r\n"
+             "  monitor    health checks and alarm events\r\n"
              "  button     debounce B1, step the LED blink preset\r\n"
              "  led        LED blink state machine\r\n"
-             "  sim        simulated sensor values [SIMULATED]\r\n"
-             "  monitor    health checks and alarm events\r\n"
              "  console    read a line, run the command\r\n"
              "  telemetry  periodic $TLM records\r\n"
              "  lcd        TFT dashboard\r\n"
