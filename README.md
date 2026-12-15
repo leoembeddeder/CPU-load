@@ -122,3 +122,5 @@ The screenshot predates v1.1.
 - [Register configuration reference](docs/registers.md)
 - [Communication protocol](docs/protocol.md)
 - [Test log](docs/test-log.md)
+- [Bugs found during development: symptom, cause and fix](docs/test-log.md#issues-found)
+  ([GitHub issues](https://github.com/sailgadpayle04/stm32-diagnostic-manager/issues?q=is%3Aissue))
